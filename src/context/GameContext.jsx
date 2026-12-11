@@ -26,6 +26,7 @@ export function GameProvider({ roomCode, children }) {
   const [gameEnd, setGameEnd] = useState(null);
   const [revealedWord, setRevealedWord] = useState('');
   const [word, setWord] = useState('');
+  const [wordLength, setWordLength] = useState(0);
   const [isHost, setIsHost] = useState(false);
   const [connectionError, setConnectionError] = useState('');
   const [connected, setConnected] = useState(socket.connected);
@@ -59,6 +60,7 @@ export function GameProvider({ roomCode, children }) {
       setRoundEnd(null);
       setRevealedWord('');
       setWord('');
+      setWordLength(0);
       setMessages([]);
     };
 
@@ -73,11 +75,18 @@ export function GameProvider({ roomCode, children }) {
     };
 
     const onCorrect = (data) => {
-      addMessage({
-        type: 'correct',
-        playerName: data.playerName ?? data.name ?? 'Player',
-        text: data.text ?? `${data.playerName ?? 'Someone'} guessed the word!`,
-      });
+      if (data.playerId === playerId) {
+        addMessage({
+          type: 'system',
+          text: 'You won this round! Next round begins soon.',
+        });
+      } else {
+        addMessage({
+          type: 'correct',
+          playerName: data.playerName ?? data.name ?? 'Player',
+          text: data.text ?? `${data.playerName ?? 'Someone'} guessed the word!`,
+        });
+      }
       setPlayers((prev) =>
         prev.map((p) =>
           p.id === data.playerId ? { ...p, hasGuessed: true } : p,
@@ -85,10 +94,15 @@ export function GameProvider({ roomCode, children }) {
       );
     };
 
+    const onWordInfo = (data) => {
+      setWordLength(Number(data.wordLength) || 0);
+    };
+
     const onRoundEnd = (data) => {
       setPhase('round_end');
       setRevealedWord(data.word ?? '');
       setWord('');
+      setWordLength(0);
       setRoundEnd(data);
       if (data.scores) {
         setPlayers(data.scores);
@@ -98,6 +112,7 @@ export function GameProvider({ roomCode, children }) {
     const onGameEnd = (data) => {
       setPhase('game_end');
       setWord('');
+      setWordLength(0);
       setGameEnd(data);
       if (data.scores) {
         setPlayers(data.scores);
@@ -118,6 +133,7 @@ export function GameProvider({ roomCode, children }) {
     socket.on('disconnect', onDisconnect);
     socket.on('player_list_update', onPlayers);
     socket.on('round_start', onRoundStart);
+    socket.on('word_info', onWordInfo);
     socket.on('send_guess', onGuess);
     socket.on('correct_guess', onCorrect);
     socket.on('round_end', onRoundEnd);
@@ -130,6 +146,7 @@ export function GameProvider({ roomCode, children }) {
       socket.off('disconnect', onDisconnect);
       socket.off('player_list_update', onPlayers);
       socket.off('round_start', onRoundStart);
+      socket.off('word_info', onWordInfo);
       socket.off('send_guess', onGuess);
       socket.off('correct_guess', onCorrect);
       socket.off('round_end', onRoundEnd);
@@ -152,6 +169,7 @@ export function GameProvider({ roomCode, children }) {
     (chosenWord) => {
       socket.emit('word_selected', { roomCode, word: chosenWord });
       setWord(chosenWord);
+      setWordLength([...chosenWord].filter((char) => char !== ' ').length);
       setPhase('drawing');
       setWordOptions([]);
     },
@@ -190,6 +208,7 @@ export function GameProvider({ roomCode, children }) {
     hasGuessed,
     wordOptions,
     word,
+    wordLength,
     timeLeft,
     roundNumber,
     roundEnd,

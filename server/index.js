@@ -193,6 +193,9 @@ io.on('connection', (socket) => {
     room.currentWord = word.toLowerCase();
     room.phase = 'drawing';
 
+    const letterCount = [...room.currentWord].filter((char) => char !== ' ').length;
+    io.to(room.code).emit('word_info', { wordLength: letterCount });
+
     clearRoundTimer(room);
     room.timer = setTimeout(() => endRound(room), ROUND_TIME * 1000);
   });

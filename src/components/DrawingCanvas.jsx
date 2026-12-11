@@ -121,7 +121,7 @@ function floodFill(canvas, ctx, nx, ny, hex) {
 }
 
 export default function DrawingCanvas() {
-  const { isDrawer, roomCode, socket, phase, word } = useGame();
+  const { isDrawer, roomCode, socket, phase, word, wordLength } = useGame();
 
   const canvasRef = useRef(null);
   const ctxRef = useRef(null);
@@ -503,6 +503,13 @@ export default function DrawingCanvas() {
           <div className="canvas-word-chip">
             <span>you're drawing</span>
             <strong>{word}</strong>
+          </div>
+        )}
+
+        {!isDrawer && phase === 'drawing' && wordLength > 0 && (
+          <div className="canvas-word-chip canvas-word-mask" aria-label={`${wordLength} letters`}>
+            <span>{wordLength} letters</span>
+            <strong>{Array(wordLength).fill('_').join(' ')}</strong>
           </div>
         )}
 

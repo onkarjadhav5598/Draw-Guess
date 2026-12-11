@@ -58,6 +58,23 @@
   letter-spacing: 0.06em;
 }
 
+.copy-room-btn {
+  border: 1.5px solid var(--border-muted);
+  background: #faf7f0;
+  color: var(--ink-soft);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-family: var(--font-hand);
+  font-size: 0.9rem;
+  cursor: pointer;
+  min-width: 48px;
+}
+
+.copy-room-btn:hover {
+  background: #ede5d3;
+  color: var(--ink);
+}
+
 .status-pill {
   font-family: var(--font-hand);
   font-size: 1.05rem;
@@ -450,6 +467,18 @@
 .canvas-word-chip strong {
   font-family: var(--font-marker);
   letter-spacing: 0.04em;
+}
+
+.canvas-word-mask {
+ left: 50%;
+ right: auto;
+ transform: translateX(-50%);
+}
+
+.canvas-word-mask strong {
+ font-size: 1.35rem;
+ line-height: 1;
+ letter-spacing: 0.18em;
 }
 
 .canvas-hotkeys {

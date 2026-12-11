@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { GameProvider, useGame } from '../context/GameContext';
 import DrawingCanvas from '../components/DrawingCanvas';
@@ -12,6 +13,23 @@ import '../styles/game.css';
 function GameContent() {
   const { roomCode, phase, isHost, connected, startGame } = useGame();
   const navigate = useNavigate();
+  const [copyStatus, setCopyStatus] = useState('Copy');
+
+  const copyRoomCode = async () => {
+    try {
+      await navigator.clipboard.writeText(roomCode);
+      setCopyStatus('Copied!');
+    } catch {
+      const input = document.createElement('textarea');
+      input.value = roomCode;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      setCopyStatus('Copied!');
+    }
+    window.setTimeout(() => setCopyStatus('Copy'), 1500);
+  };
 
   return (
     <div className="game">
@@ -26,6 +44,15 @@ function GameContent() {
           </button>
           <div className="room-badge">
             Room <strong>{roomCode}</strong>
+            <button
+              type="button"
+              className="copy-room-btn"
+              onClick={copyRoomCode}
+              aria-label="Copy room code"
+              title="Copy room code"
+            >
+              {copyStatus}
+            </button>
           </div>
         </div>
 
