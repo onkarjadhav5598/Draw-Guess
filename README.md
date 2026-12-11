@@ -1,4 +1,4 @@
-# Draw & Guess — Frontend
+# Draw & Guess 
 
 A real-time multiplayer drawing and guessing game frontend (Skribbl.io-style), built with React and Socket.IO.
 
