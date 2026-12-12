@@ -3,6 +3,7 @@ import { Server } from 'socket.io';
 const PORT = 3001;
 const ROUND_TIME = 80;       // seconds
 const TOTAL_ROUNDS = 3;
+const MAX_PLAYERS = 12;
 
 const WORD_POOL = [
   'cat', 'house', 'tree', 'car', 'sun', 'pizza', 'guitar', 'rainbow',
@@ -22,6 +23,14 @@ const rooms = new Map();
 
 function randomCode() {
   return Math.random().toString(36).substring(2, 6).toUpperCase();
+}
+
+function generateUniqueRoomCode() {
+  let code;
+  do {
+    code = randomCode();
+  } while (rooms.has(code));
+  return code;
 }
 
 function pickWords(count = 3) {
@@ -122,7 +131,7 @@ io.on('connection', (socket) => {
 
   // ── CREATE ROOM ──
   socket.on('create_room', ({ displayName }, ack) => {
-    const code = randomCode();
+    const code = generateUniqueRoomCode();
     const room = {
       code,
       hostId: socket.id,
@@ -142,6 +151,7 @@ io.on('connection', (socket) => {
     });
 
     rooms.set(code, room);
+    socket.data.roomCode = code;
     socket.join(code);
 
     ack?.({ roomCode: code, playerId: socket.id });
@@ -154,6 +164,7 @@ io.on('connection', (socket) => {
     const room = getRoom(roomCode);
     if (!room) return ack?.({ error: 'Room not found' });
     if (room.phase !== 'lobby') return ack?.({ error: 'Game already started' });
+    if (room.players.size >= MAX_PLAYERS) return ack?.({ error: 'Room is full' });
 
     room.players.set(socket.id, {
       id: socket.id,
@@ -162,6 +173,7 @@ io.on('connection', (socket) => {
       hasGuessed: false,
     });
 
+    socket.data.roomCode = room.code;
     socket.join(room.code);
     ack?.({ roomCode: room.code, playerId: socket.id });
 
@@ -260,27 +272,28 @@ io.on('connection', (socket) => {
 
   // ── DISCONNECT ──
   socket.on('disconnect', () => {
-    for (const [code, room] of rooms) {
-      if (!room.players.has(socket.id)) continue;
+    const code = socket.data.roomCode;
+    if (!code) return;
 
-      const player = room.players.get(socket.id);
-      room.players.delete(socket.id);
+    const room = rooms.get(code);
+    if (!room || !room.players.has(socket.id)) return;
 
-      io.to(code).emit('player_left', { player: { name: player.name } });
+    const player = room.players.get(socket.id);
+    room.players.delete(socket.id);
 
-      if (room.players.size === 0) {
-        clearRoundTimer(room);
-        rooms.delete(code);
-        console.log(`Room ${code} deleted (empty)`);
-      } else {
-        if (room.hostId === socket.id) {
-          room.hostId = [...room.players.keys()][0];
-        }
-        broadcastPlayers(room);
+    io.to(code).emit('player_left', { player: { name: player.name } });
+
+    if (room.players.size === 0) {
+      clearRoundTimer(room);
+      rooms.delete(code);
+      console.log(`Room ${code} deleted (empty)`);
+    } else {
+      if (room.hostId === socket.id) {
+        room.hostId = [...room.players.keys()][0];
       }
-      console.log(`${player.name} disconnected from ${code}`);
-      break;
+      broadcastPlayers(room);
     }
+    console.log(`${player.name} disconnected from ${code}`);
   });
 });
 
